@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub • @sunmeat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+
+        .repo-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+            .repo-card:hover {
+                transform: translateY(-4px);
+                box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            }
+
+        .avatar-ring:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 0 8px rgba(14, 165, 233, 0.3);
+        }
+
+        .line-clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-zinc-950 to-slate-900 text-slate-200 min-h-screen">
+
+    <div class="max-w-6xl mx-auto px-6 py-10">
+
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row items-center gap-8 mb-12">
+            <div id="avatar" class="w-32 h-32 rounded-2xl overflow-hidden ring-4 ring-sky-500/30 avatar-ring flex-shrink-0">
+            </div>
+
+            <div class="flex-1 text-center md:text-left">
+                <div class="flex items-center justify-center md:justify-start gap-3">
+                    <h1 class="text-4xl font-bold">sunmeat</h1>
+                    <span id="username" class="text-slate-400 text-2xl">@sunmeat</span>
+                </div>
+                <p id="bio" class="mt-2 text-lg text-slate-400 max-w-md"></p>
+
+                <div id="user-stats" class="flex justify-center md:justify-start gap-8 mt-6 text-sm">
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+            <!-- репозиторії -->
+            <div class="lg:col-span-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold flex items-center gap-3">
+                        <i class="fa-solid fa-book text-sky-400"></i>
+                        Останні репозиторії
+                    </h2>
+                    <span id="spinner-repos" class="text-sky-400">
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                    </span>
+                </div>
+                <div id="repos-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                </div>
+            </div>
+
+            <!-- зірки -->
+            <div class="lg:col-span-4">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-semibold flex items-center gap-3">
+                        <i class="fa-solid fa-star text-yellow-400"></i>
+                        Зірки
+                    </h2>
+                    <span id="spinner-starred" class="text-sky-400">
+                        <i class="fa-solid fa-spinner fa-spin"></i>
+                    </span>
+                </div>
+                <div id="starred-container" class="space-y-3">
+                </div>
+            </div>
+
+        </div>
+
+        <!-- гісти -->
+        <div class="mt-16">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-semibold flex items-center gap-3">
+                    <i class="fa-solid fa-code text-purple-400"></i>
+                    Останні гісти
+                </h2>
+                <span id="spinner-gists" class="text-sky-400">
+                    <i class="fa-solid fa-spinner fa-spin"></i>
+                </span>
+            </div>
+            <div id="gists-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        async function loadGitHubData() {
+            Promise.all([
+                loadUser(),
+                loadSection('/github/repos/', 'repos-container', 'spinner-repos', repoTemplate),
+                loadSection('/github/starred/', 'starred-container', 'spinner-starred', starredTemplate),
+                loadSection('/github/gists/', 'gists-container', 'spinner-gists', gistTemplate)
+            ]);
+        }
+
+        async function loadUser() {
+            try {
+                const res = await fetch('/github/user/');
+                const user = await res.json();
+
+                document.getElementById('avatar').innerHTML = `
+                        <img src="${user.avatar_url}" alt="avatar" class="w-full h-full object-cover">
+                    `;
+
+                document.getElementById('username').textContent = '@' + user.login;
+                document.getElementById('bio').textContent = user.bio || 'Розробник ПЗ';
+
+                document.getElementById('user-stats').innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-book"></i>
+                            <span><strong>${user.public_repos}</strong> репозиторіїв</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-users"></i>
+                            <span><strong>${user.followers}</strong> підписників</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-code"></i>
+                            <span><strong>${user.public_gists}</strong> гістів</span>
+                        </div>
+                    `;
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function repoTemplate(repo) {
+            return `
+                <div class="repo-card bg-zinc-900/70 border border-zinc-700 rounded-2xl p-6 hover:border-sky-500/50">
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-semibold text-lg break-words">
+                            <a href="${repo.html_url}" target="_blank" class="hover:text-sky-400 transition-colors">
+                                ${repo.name}
+                            </a>
+                        </h3>
+                        <span class="text-xs px-3 py-1 bg-zinc-800 rounded-full text-slate-400 whitespace-nowrap ml-3">
+                            ${repo.language || '—'}
+                        </span>
+                    </div>
+                    <p class="text-slate-400 mt-3 line-clamp-3 min-h-[72px] break-words">
+                        ${repo.description || 'Без опису'}
+                    </p>
+                    <div class="flex items-center gap-5 text-sm mt-5 text-slate-400">
+                        <div class="flex items-center gap-1">
+                            <i class="fa-solid fa-star text-yellow-400"></i>
+                            <span>${repo.stargazers_count}</span>
+                        </div>
+                        <div class="flex items-center gap-1">
+                            <i class="fa-solid fa-code-fork"></i>
+                            <span>${repo.forks_count}</span>
+                        </div>
+                        <div class="text-xs ml-auto">
+                            ${new Date(repo.updated_at).toLocaleDateString('uk-UA')}
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function starredTemplate(repo) {
+            return `
+                <div class="bg-zinc-900/70 border border-zinc-700 hover:border-yellow-500/30 rounded-2xl p-5 transition-all">
+                    <a href="${repo.html_url}" target="_blank" class="font-medium hover:text-yellow-400 transition-colors break-words">
+                        ${repo.full_name}
+                    </a>
+                    <div class="flex items-center gap-2 text-sm text-slate-400 mt-3">
+                        <i class="fa-solid fa-star text-yellow-400"></i>
+                        <span>${repo.stargazers_count}</span>
+                    </div>
+                </div>`;
+        }
+
+        function gistTemplate(gist) {
+            return `
+                <div class="bg-zinc-900/70 border border-zinc-700 hover:border-purple-500/30 rounded-2xl p-5 transition-all">
+                    <a href="${gist.html_url}" target="_blank" class="font-medium line-clamp-2 break-words">
+                        ${gist.description || 'Гіст без назви'}
+                    </a>
+                    <div class="text-xs text-slate-500 mt-4">
+                        Оновлено: ${new Date(gist.updated_at).toLocaleDateString('uk-UA')}
+                    </div>
+                </div>`;
+        }
+
+        async function loadSection(url, containerId, spinnerId, templateFn) {
+            const container = document.getElementById(containerId);
+            const spinner = document.getElementById(spinnerId);
+
+            try {
+                const res = await fetch(url);
+                const data = await res.json();
+                container.innerHTML = data.map(templateFn).join('');
+            } catch (e) {
+                container.innerHTML = `<div class="text-red-400 p-4">Не вдалося завантажити</div>`;
+            } finally {
+                if (spinner) spinner.style.display = 'none';
+            }
+        }
+
+        window.onload = loadGitHubData;
+    </script>
+</body>
+</html>
